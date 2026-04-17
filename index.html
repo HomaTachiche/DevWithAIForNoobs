@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Working with AI: Methodology & Lessons Learned</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #0c0c0f;
+    --surface: #141419;
+    --surface2: #1c1c24;
+    --border: #2a2a35;
+    --text: #e4e4ed;
+    --text-dim: #9494a8;
+    --accent: #d23cd6;
+    --accent-glow: rgba(210, 60, 214, 0.12);
+    --accent2: #4ecdc4;
+    --accent3: #ff6b6b;
+    --success: #4ecdc4;
+    --warning: #ffd93d;
+    --code-bg: #0f0f14;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    font-size: 15px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── Hero ── */
+  .hero {
+    padding: 80px 40px 48px;
+    text-align: center;
+    background: linear-gradient(180deg, rgba(210,60,214,0.08) 0%, transparent 100%);
+    border-bottom: 1px solid var(--border);
+  }
+  .hero h1 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 2.8em;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    margin-bottom: 12px;
+  }
+  .hero h1 span { color: var(--accent); }
+  .hero p {
+    color: var(--text-dim);
+    max-width: 560px;
+    margin: 0 auto;
+    font-size: 1.05em;
+  }
+
+  /* ── Sticky tabs ── */
+  .tab-bar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(12,12,15,0.85);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    padding: 12px 16px;
+  }
+  .tab-btn {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.88em;
+    font-weight: 600;
+    padding: 10px 22px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .tab-btn:hover { color: var(--text); background: var(--surface); }
+  .tab-btn.active {
+    color: var(--accent);
+    background: var(--accent-glow);
+    border-color: rgba(210,60,214,0.3);
+  }
+
+  /* ── Content ── */
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  .container {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 48px 40px 80px;
+  }
+
+  @media (max-width: 600px) {
+    .container { padding: 32px 20px 60px; }
+    .hero { padding: 48px 20px 32px; }
+    .hero h1 { font-size: 2em; }
+    .tab-btn { padding: 8px 14px; font-size: 0.8em; }
+  }
+
+  @media print {
+    .tab-bar { display: none; }
+    .tab-content { display: block !important; page-break-before: always; }
+    .hero { padding: 30px 20px; }
+    body { background: white; color: #1a1a2e; }
+  }
+
+  /* ── Section intro ── */
+  .section-intro {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px 28px;
+    margin-bottom: 48px;
+    color: var(--text-dim);
+    font-size: 0.95em;
+    line-height: 1.6;
+  }
+  .section-intro strong { color: var(--text); }
+
+  /* ── Headings ── */
+  .group-label {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.75em;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    margin-top: 56px;
+    margin-bottom: 8px;
+  }
+
+  h2 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.55em;
+    font-weight: 700;
+    color: var(--text);
+    margin-top: 56px;
+    margin-bottom: 20px;
+    letter-spacing: -0.01em;
+  }
+  h2 .num {
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7em;
+    margin-right: 10px;
+  }
+
+  h3 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.1em;
+    font-weight: 600;
+    color: var(--text);
+    margin-top: 28px;
+    margin-bottom: 10px;
+  }
+
+  p { color: var(--text-dim); margin-bottom: 14px; }
+  strong { color: var(--text); }
+
+  ul, ol { margin: 12px 0 16px 20px; color: var(--text-dim); }
+  li { margin-bottom: 6px; }
+
+  /* ── Lesson callout ── */
+  .bottom-line {
+    border-left: 3px solid var(--accent);
+    padding: 14px 20px;
+    margin: 20px 0;
+    background: var(--accent-glow);
+    border-radius: 0 8px 8px 0;
+    font-weight: 500;
+    color: var(--text);
+    font-size: 0.95em;
+  }
+
+  /* ── Comparison ── */
+  .comparison {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 16px 0;
+  }
+  .comp-bad, .comp-good {
+    padding: 14px 18px;
+    border-radius: 8px;
+    font-size: 0.92em;
+  }
+  .comp-bad {
+    background: rgba(255,107,107,0.08);
+    border: 1px solid rgba(255,107,107,0.2);
+  }
+  .comp-good {
+    background: rgba(78,205,196,0.08);
+    border: 1px solid rgba(78,205,196,0.2);
+  }
+  .comp-label {
+    font-weight: 700;
+    font-size: 0.75em;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 4px;
+  }
+  .comp-bad .comp-label { color: var(--accent3); }
+  .comp-good .comp-label { color: var(--success); }
+
+  /* ── Tables ── */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0 20px;
+    font-size: 0.9em;
+  }
+  thead th {
+    background: var(--surface2);
+    color: var(--accent);
+    font-weight: 600;
+    text-align: left;
+    padding: 10px 14px;
+    font-size: 0.8em;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border-bottom: 1px solid var(--border);
+  }
+  thead th:first-child { border-radius: 8px 0 0 0; }
+  thead th:last-child { border-radius: 0 8px 0 0; }
+  tbody td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-dim);
+    vertical-align: top;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+
+  /* ── Code ── */
+  code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85em;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: var(--accent);
+  }
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82em;
+    line-height: 1.6;
+    color: var(--text-dim);
+  }
+  pre code { background: none; border: none; padding: 0; color: inherit; font-size: inherit; }
+
+  /* ── Prompt examples ── */
+  .prompt {
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin: 12px 0;
+    font-size: 0.93em;
+  }
+  .prompt-bad {
+    background: rgba(255,107,107,0.06);
+    border: 1px solid rgba(255,107,107,0.15);
+  }
+  .prompt-good {
+    background: rgba(78,205,196,0.06);
+    border: 1px solid rgba(78,205,196,0.15);
+  }
+  .prompt-label {
+    font-weight: 700;
+    font-size: 0.75em;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 6px;
+  }
+  .prompt-bad .prompt-label { color: var(--accent3); }
+  .prompt-good .prompt-label { color: var(--success); }
+  .prompt em { color: var(--text-dim); font-style: italic; }
+
+  blockquote {
+    border-left: 3px solid var(--border);
+    padding: 12px 20px;
+    margin: 16px 0;
+    color: var(--text-dim);
+    font-style: italic;
+    background: var(--surface);
+    border-radius: 0 8px 8px 0;
+  }
+
+  /* ── Must-haves ── */
+  .must-haves {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin: 20px 0;
+  }
+  .must-haves-label {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: 0.8em;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--accent2);
+    margin-bottom: 10px;
+  }
+  .must-haves ul { margin: 0; padding-left: 0; list-style: none; }
+  .must-haves li {
+    padding: 5px 0 5px 26px;
+    position: relative;
+    color: var(--text-dim);
+    font-size: 0.92em;
+  }
+  .must-haves li::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 8px;
+    width: 16px; height: 16px;
+    border: 2px solid var(--border);
+    border-radius: 3px;
+  }
+
+  /* ── Golden rules ── */
+  .golden-rules {
+    background: linear-gradient(135deg, var(--surface2), var(--surface));
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 32px;
+    margin-top: 48px;
+  }
+  .golden-rules h3 {
+    font-family: 'Space Grotesk', sans-serif;
+    color: var(--accent);
+    font-size: 1em;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-top: 0;
+    margin-bottom: 20px;
+  }
+  .golden-rules ol {
+    list-style: none;
+    counter-reset: gr;
+    margin: 0; padding: 0;
+  }
+  .golden-rules li {
+    counter-increment: gr;
+    padding: 8px 0 8px 36px;
+    position: relative;
+    color: var(--text-dim);
+    font-size: 0.92em;
+  }
+  .golden-rules li::before {
+    content: counter(gr, decimal-leading-zero);
+    position: absolute;
+    left: 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    color: var(--accent);
+    font-size: 0.85em;
+  }
+  .golden-rules li strong { color: var(--text); }
+
+  /* ── Template cards ── */
+  .template-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin: 24px 0;
+    overflow: hidden;
+  }
+  .template-card-header {
+    padding: 14px 20px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.88em;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .template-card pre {
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    padding: 20px;
+    font-size: 0.8em;
+  }
+  .copy-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75em;
+    padding: 5px 12px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--surface);
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.2s;
+    float: right;
+    margin-top: -2px;
+  }
+  .copy-btn:hover { color: var(--accent); border-color: var(--accent); }
+  .copy-btn.copied { color: var(--success); border-color: var(--success); }
+
+  /* ── Workflow steps ── */
+  .steps { counter-reset: step; margin: 16px 0; }
+  .step {
+    counter-increment: step;
+    display: flex; gap: 14px; margin-bottom: 14px; align-items: flex-start;
+  }
+  .step::before {
+    content: counter(step);
+    flex-shrink: 0;
+    width: 28px; height: 28px;
+    background: var(--accent);
+    color: var(--bg);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 0.8em;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .step-content { flex: 1; }
+  .step-content h4 { font-weight: 600; color: var(--text); margin-bottom: 2px; font-size: 0.95em; }
+  .step-content p { margin-bottom: 0; font-size: 0.93em; }
+
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 48px 0;
+  }
+
+  /* ── Sidebar TOC ── */
+  .sidebar-toc {
+    position: fixed;
+    left: 0;
+    top: 60px;
+    width: 220px;
+    height: calc(100vh - 60px);
+    padding: 24px 16px 24px 20px;
+    overflow-y: auto;
+    opacity: 0;
+    transform: translateX(-12px);
+    pointer-events: none;
+    transition: opacity 0.3s, transform 0.3s;
+    z-index: 50;
+  }
+  .sidebar-toc.visible {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: auto;
+  }
+  .sidebar-toc::-webkit-scrollbar { width: 0; }
+  .sidebar-toc ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .sidebar-toc li {
+    margin: 0;
+    padding: 0;
+  }
+  .sidebar-toc a {
+    display: block;
+    padding: 5px 10px;
+    font-size: 0.78em;
+    color: var(--text-dim);
+    text-decoration: none;
+    border-left: 2px solid transparent;
+    border-radius: 0 4px 4px 0;
+    transition: all 0.15s;
+    line-height: 1.4;
+  }
+  .sidebar-toc a:hover {
+    color: var(--text);
+    background: var(--surface);
+  }
+  .sidebar-toc a.active {
+    color: var(--accent);
+    border-left-color: var(--accent);
+    background: var(--accent-glow);
+  }
+  .sidebar-toc .toc-group {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.65em;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    padding: 12px 10px 4px;
+    margin-top: 4px;
+  }
+  .sidebar-toc .toc-group:first-child { margin-top: 0; padding-top: 0; }
+
+  @media (max-width: 1100px) {
+    .sidebar-toc { display: none; }
+  }
+  @media print {
+    .sidebar-toc { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>Working with <span>AI</span></h1>
+  <p>Methodology & lessons learned from building automations and tools in close collaboration with AI agents.</p>
+</div>
+
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('a')">General Methodology</button>
+  <button class="tab-btn" onclick="switchTab('b')">Building a Product</button>
+  <button class="tab-btn" onclick="switchTab('c')">Google Apps Script</button>
+  <button class="tab-btn" onclick="switchTab('lib')">Template Library</button>
+</div>
+
+<nav class="sidebar-toc" id="sidebar-toc"><ul></ul></nav>
+
+<!-- ═══════════════════════ PART A ═══════════════════════ -->
+<div id="tab-a" class="tab-content active">
+<div class="container">
+
+<div class="section-intro">
+<strong>Who is this for?</strong> You're a wanna-be vibe coder — maybe technical, maybe not, but ready to build things with AI. These lessons apply regardless of the tech stack, language, or platform. They're about <em>how you work with the AI</em>, not what you build.
+</div>
+
+<div class="group-label">Mindset</div>
+
+<h2><span class="num">01</span> The Shift in Role</h2>
+
+<p>Working with AI is not "asking a robot to code for me." It's a fundamental change in what you do.</p>
+
+<div class="comparison">
+  <div class="comp-bad"><div class="comp-label">Before</div><p style="margin:0;color:var(--text-dim)">I'm a developer — I code, I debug, I deploy.</p></div>
+  <div class="comp-good"><div class="comp-label">After</div><p style="margin:0;color:var(--text-dim)">I'm an architect and project manager — I design, I guide, I validate.</p></div>
+</div>
+
+<p>AI is an incredibly fast executor with no persistent memory and no business judgment. Your job becomes:</p>
+<ul>
+  <li><strong>Think about structure</strong> before asking for code</li>
+  <li><strong>Provide the context</strong> the AI can't guess</li>
+  <li><strong>Validate the results</strong> with a critical eye</li>
+  <li><strong>Capitalize on learnings</strong> so mistakes don't repeat</li>
+</ul>
+<p>The ratio is brutal: 1 hour of good documentation easily saves 5 hours of debugging.</p>
+
+<div class="bottom-line">AI doesn't replace thinking. It replaces typing.</div>
+
+<hr>
+
+<h2><span class="num">02</span> Know Your AI Tool</h2>
+
+<p>Modern AI coding tools come with built-in modes and features. Learning them is like learning keyboard shortcuts — it costs nothing and multiplies your speed.</p>
+
+<h3>Modes</h3>
+<ul>
+  <li><strong>Ask / Read-only mode:</strong> Explore the codebase, ask questions — without risking changes.</li>
+  <li><strong>Plan mode:</strong> Design an approach collaboratively before writing code. Essential for anything non-trivial.</li>
+  <li><strong>Agent / Implementation mode:</strong> The AI writes code, runs commands, tests. Only after you've planned.</li>
+  <li><strong>Debug mode:</strong> Systematic investigation of a specific bug or failure.</li>
+</ul>
+<p><strong>The workflow:</strong> Plan first, then implement. Never start in Agent mode for a complex task.</p>
+
+<h3>Context features</h3>
+<ul>
+  <li>Reference your conventions file at the start of every session</li>
+  <li>Attach the specific file you want modified</li>
+  <li>Point to your backlog or the user story being implemented</li>
+</ul>
+
+<h3>Extensions and integrations</h3>
+<ul>
+  <li><strong>Custom rules / instructions:</strong> Persistent instructions the AI follows in every session. Write these early.</li>
+  <li><strong>MCP servers:</strong> Connect the AI to external data sources so it reads live data instead of guessing.</li>
+  <li><strong>Skills:</strong> Pre-built capabilities for specific workflows (scaffolding, deployment, code review).</li>
+</ul>
+
+<div class="bottom-line">A well-configured AI tool with the right rules and integrations is dramatically more effective than a default setup.</div>
+
+<hr>
+
+<h2><span class="num">03</span> There Are No Stupid Questions</h2>
+
+<p>When you don't know something — ask. The AI is endlessly patient.</p>
+<ul>
+  <li><strong>Don't know a concept?</strong> Ask the AI to explain it like you're five.</li>
+  <li><strong>Don't understand the code it wrote?</strong> Ask it to walk you through line by line.</li>
+  <li><strong>Not sure which option to pick?</strong> Ask for a comparison with trade-offs.</li>
+  <li><strong>Feeling lost?</strong> Ask "Where are we? Summarize what we've built and what's left."</li>
+</ul>
+
+<p>There is no penalty for asking. Every question saves you from a wrong assumption that could cost hours.</p>
+
+<div class="bottom-line">The fastest way to get stuck is to pretend you understand when you don't. Ask early, ask often, ask shamelessly.</div>
+
+<hr>
+
+<h2><span class="num">04</span> Context Over Instructions</h2>
+
+<div class="prompt prompt-bad">
+  <div class="prompt-label">The bad prompt</div>
+  <em>"Build me a script that imports data from our system."</em>
+  <p style="margin-top:8px;margin-bottom:0;font-size:0.88em">The AI will produce something generic, probably wrong on critical details.</p>
+</div>
+
+<div class="prompt prompt-good">
+  <div class="prompt-label">The good prompt</div>
+  <em>"I'm working on a script that imports game performance data from our analytics platform's REST API. Here's the reference doc [file]. The script must authenticate via stored credentials, paginate with limit=200 (the API default is 10), handle nested JSON for per-country breakdowns, and follow the import pattern in our methodology doc."</em>
+</div>
+
+<p><strong>The golden rule:</strong> If you know something the AI can't guess, say it — environment constraints, known traps, architectural decisions already made, past mistakes and their solutions.</p>
+
+<div class="bottom-line">A vague prompt produces vague code. A precise prompt with the right documents produces code that works on the first try.</div>
+
+<hr>
+
+<h2><span class="num">05</span> The User Decision Gate</h2>
+
+<p>Left on its own, the AI will make decisions for you. Sometimes good ones, often arbitrary ones, occasionally catastrophic ones.</p>
+
+<table>
+  <thead><tr><th>Type</th><th>Behavior</th><th>Example</th></tr></thead>
+  <tbody>
+    <tr><td><strong>BLOCKING</strong></td><td>The AI stops and waits</td><td>"Should we store this in a spreadsheet or a database?"</td></tr>
+    <tr><td><strong>NON-BLOCKING</strong></td><td>AI picks a documented default</td><td>"I'll use YYYY-MM-DD for dates, as in conventions."</td></tr>
+  </tbody>
+</table>
+
+<blockquote>"When you encounter a significant choice: identify it, present options with trade-offs, and wait for my validation. Never make big decisions alone."</blockquote>
+
+<div class="bottom-line">An AI that moves fast without asking is an AI that creates technical debt. Add checkpoints.</div>
+
+<hr>
+
+<div class="group-label">Setting Up Your Project</div>
+
+<h2><span class="num">06</span> Documentation is the Interface</h2>
+
+<p>AI has no memory between sessions. Every new conversation starts from zero. Without documentation, you'll re-explain the same context every session, lose decisions made weeks ago, and fall into traps you already solved.</p>
+
+<table>
+  <thead><tr><th>Document</th><th>Content</th><th>When</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Project Overview</strong></td><td>Architecture, dependencies, tool inventory</td><td>Day 1</td></tr>
+    <tr><td><strong>Conventions</strong></td><td>Code conventions, shared patterns, rules</td><td>Day 1</td></tr>
+    <tr><td><strong>Known Traps</strong></td><td>Trap / Impact / Solution table</td><td>As discoveries happen</td></tr>
+    <tr><td><strong>Changelog</strong></td><td>What changed, why, current state</td><td>Updated continuously</td></tr>
+  </tbody>
+</table>
+
+<div class="must-haves">
+  <div class="must-haves-label">Must-haves</div>
+  <ul>
+    <li>A README or project overview</li>
+    <li>A conventions file the AI reads before every session</li>
+    <li>A changelog or backlog tracking what's been built and what's next</li>
+  </ul>
+</div>
+
+<div class="bottom-line">Documentation is a living thing. After every validated session, update the docs — methodology, changelog, known traps.</div>
+
+<hr>
+
+<h2><span class="num">07</span> Working with Multiple Chats</h2>
+
+<p>One chat = one agent with a clear role <strong>and a clear subject</strong>. Specialized chats, not one giant conversation that loses context after 30 exchanges.</p>
+
+<h3>Roadmap Chat <span style="color:var(--text-dim);font-weight:400">(project start)</span></h3>
+<p>Use AI to brainstorm, challenge assumptions, explore grey areas. Ask: "What am I missing?", "What could go wrong?", "What are the alternatives?"</p>
+
+<h3>Backlog Chat <span style="color:var(--text-dim);font-weight:400">(ongoing)</span></h3>
+<p>Owns prioritization. Turns the roadmap into user stories with acceptance criteria. Does NOT write code.</p>
+
+<h3>Dev Chat <span style="color:var(--text-dim);font-weight:400">(per feature or session)</span></h3>
+<p>Implements one task at a time. Reads conventions, produces code + tests + deployment checklist. Does NOT change the backlog.</p>
+
+<h3>Identity cards — set up at project start</h3>
+<p>Create a <code>.md</code> identity card for each chat type — role, what it reads, what it produces, what it must NOT do. See the Template Library tab for ready-to-use templates.</p>
+
+<p><strong>Rename your chats:</strong> "Roadmap — Initial Vision", "Backlog — Sprint 3", "Dev — US-007 Refactor"</p>
+
+<div class="must-haves">
+  <div class="must-haves-label">Must-haves</div>
+  <ul>
+    <li>Identity card <code>.md</code> files for each chat type</li>
+    <li>A naming convention for your chats</li>
+    <li>Every feature gets a test plan + deployment checklist</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2><span class="num">08</span> Keep a Living Changelog</h2>
+
+<p>Maintain a <code>backlog.md</code> with an always-up-to-date changelog. The AI reads this single file and instantly understands the full project history.</p>
+
+<table>
+  <thead><tr><th>Tag</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>FIX</code></td><td>Bug resolved</td></tr>
+    <tr><td><code>ADDED</code></td><td>New feature or capability</td></tr>
+    <tr><td><code>CHANGE</code></td><td>Modified existing behavior</td></tr>
+    <tr><td><code>REMOVED</code></td><td>Feature or code removed</td></tr>
+    <tr><td><code>PERF</code></td><td>Performance improvement</td></tr>
+  </tbody>
+</table>
+
+<div class="must-haves">
+  <div class="must-haves-label">Must-haves</div>
+  <ul>
+    <li>A single changelog file</li>
+    <li>Consistent use of tags</li>
+    <li>Updated after every validated change</li>
+  </ul>
+</div>
+
+<hr>
+
+<div class="group-label">Day-to-Day Workflow</div>
+
+<h2><span class="num">09</span> Document Everything, Constantly</h2>
+
+<p><strong>1. Hard-won knowledge</strong> — Every time you discover something the hard way, ask the AI to document it immediately:</p>
+
+<table>
+  <thead><tr><th>Trap</th><th>Impact</th><th>Solution</th></tr></thead>
+  <tbody>
+    <tr><td>API default limit is 10</td><td>Only retrieves first 10 records</td><td>Always set <code>limit=200</code> + paginate</td></tr>
+    <tr><td>Date field includes timezone</td><td>Off-by-one day errors</td><td>Truncate to date-only before comparing</td></tr>
+  </tbody>
+</table>
+
+<p><strong>2. Your own methodology</strong> — Document how you work: patterns, conventions, deployment process. This becomes the AI's instruction manual.</p>
+
+<div class="bottom-line">A bug you don't document is a bug you'll meet again. A methodology you don't document is a methodology the AI will ignore.</div>
+
+<hr>
+
+<h2><span class="num">10</span> Define Your Test Methodology</h2>
+
+<p>Don't define tests per feature. Define a test <em>methodology</em> the AI adapts to each feature's context.</p>
+
+<div class="steps">
+  <div class="step"><div class="step-content"><h4>Dry-run first</h4><p>Simulate without side effects. Log what <em>would</em> happen.</p></div></div>
+  <div class="step"><div class="step-content"><h4>Controlled execution</h4><p>Run with test data. Never test with real data first.</p></div></div>
+  <div class="step"><div class="step-content"><h4>Independent verification</h4><p>Check results yourself. Don't trust "it looks good."</p></div></div>
+  <div class="step"><div class="step-content"><h4>Production</h4><p>Only after dry-run AND controlled execution are validated.</p></div></div>
+</div>
+
+<p>Before writing tests, ask the AI to <strong>exhaustively list every scenario</strong>: happy path, edge cases, error cases, boundary conditions. The AI is excellent at this — use it, then validate the list yourself.</p>
+
+<div class="bottom-line">"It compiles" ≠ "it works." "Tests pass" ≠ "it's correct." You looking at the concrete result is the only reliable validation.</div>
+
+<hr>
+
+<h2><span class="num">11</span> Regularly Refactor Code and Documentation</h2>
+
+<p><strong>What is refactoring?</strong> Rewriting code (or documentation) to make it cleaner, faster, or better organized — without changing what it does. Think of it as tidying a room: same furniture, better layout.</p>
+
+<p>The AI works within a <strong>context window</strong> — the amount of text it can "see" at once. The more bloated or repetitive your code and docs are, the less useful information fits. Optimizing your context window is the single biggest lever for AI quality.</p>
+
+<h3>For code</h3>
+<ul>
+  <li>Regularly ask: "Review this file. Is there duplicated logic? Can anything be simplified?"</li>
+  <li>Merge similar functions, remove dead code, extract shared patterns</li>
+  <li>After a feature is stable, ask: "Refactor this for readability"</li>
+</ul>
+
+<h3>For documentation</h3>
+<ul>
+  <li>Docs accumulate redundancy. Periodically ask: "Scan these docs for repetition. What should point to a single source of truth?"</li>
+  <li>Keep each doc focused on one topic. If it covers too much, split it.</li>
+  <li>Remove outdated sections — stale docs mislead the AI</li>
+</ul>
+
+<div class="bottom-line">Context window is the nerve of the war. The cleaner your code and docs, the more useful information fits in the AI's view. Refactor regularly.</div>
+
+<hr>
+
+<div class="golden-rules">
+  <h3>General Methodology — Golden Rules</h3>
+  <ol>
+    <li><strong>You are the architect, the AI is the builder.</strong> Think first, delegate second.</li>
+    <li><strong>There are no stupid questions.</strong> Ask the AI to explain, simplify, compare. Ask early, ask often.</li>
+    <li><strong>Invest in your AI tool's features.</strong> Modes, rules, integrations — they compound.</li>
+    <li><strong>Context is everything.</strong> If you know it and the AI doesn't, say it.</li>
+    <li><strong>Set up checkpoints.</strong> Never let the AI make big decisions alone.</li>
+    <li><strong>Documentation is the interface.</strong> Create at project start, update after every session.</li>
+    <li><strong>One chat, one role, one subject.</strong> Focused chats beat unfocused conversations.</li>
+    <li><strong>Changelog is mandatory.</strong> Updated after every validated change.</li>
+    <li><strong>Document hard-won knowledge immediately.</strong> Known traps, methodology, patterns.</li>
+    <li><strong>Define a test methodology, not individual tests.</strong> The AI adapts it per feature.</li>
+    <li><strong>Refactor code and docs regularly.</strong> Context window is the nerve of the war.</li>
+  </ol>
+</div>
+
+</div>
+</div>
+
+<!-- ═══════════════════════ PART B ═══════════════════════ -->
+<div id="tab-b" class="tab-content">
+<div class="container">
+
+<div class="section-intro">
+<strong>Who is this for?</strong> You want to build something with a real purpose — a website, a dashboard, an internal tool, a script collection that grows into a product. This section covers the project management side: how to go from "I have an idea" to "I have a deployed, tested, documented product."
+</div>
+
+<h2><span class="num">01</span> Define Your Stack</h2>
+
+<p>Before writing a single line of code, define your tech stack. This prevents the AI from making technology choices for you.</p>
+
+<p><strong>Not technical? That's fine.</strong> Ask the AI: "I want to build [your project]. What tech stack options do I have? Explain each with trade-offs, complexity level, and what I'd need to learn."</p>
+
+<table>
+  <thead><tr><th>Decision</th><th>Examples</th><th>Why it matters</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Language / Framework</strong></td><td>Python, TypeScript/Next.js, GAS</td><td>Determines patterns and constraints</td></tr>
+    <tr><td><strong>Database / Storage</strong></td><td>Google Sheets, PostgreSQL, Firebase</td><td>Shapes data flow</td></tr>
+    <tr><td><strong>Hosting</strong></td><td>Vercel, Railway, GAS (no hosting)</td><td>Affects deployment and scheduling</td></tr>
+    <tr><td><strong>External APIs</strong></td><td>Analytics, CRM, messaging tools</td><td>Defines integration patterns</td></tr>
+    <tr><td><strong>Testing</strong></td><td>Vitest, Jest, manual dry-runs</td><td>Defines quality process</td></tr>
+  </tbody>
+</table>
+
+<p><strong>Start simple, always.</strong> Use the least complex stack that solves your problem. You can always migrate later — starting simple means you ship faster and learn what you actually need.</p>
+
+<h3>Hosting options worth knowing about</h3>
+<ul>
+  <li><strong>Vercel / Netlify:</strong> Great for web apps. Free tier covers most internal tools. Built-in crons, automatic deploys from Git.</li>
+  <li><strong>Railway:</strong> Great for backend services, databases, workers. Simple pricing.</li>
+  <li><strong>Google Apps Script:</strong> No hosting at all — runs inside Google. Perfect for automations (see Part C).</li>
+  <li><strong>Google Sheets as backend:</strong> Surprisingly powerful. Database, config store, and admin UI in one. Don't dismiss it.</li>
+</ul>
+
+<div class="must-haves">
+  <div class="must-haves-label">Must-haves</div>
+  <ul>
+    <li>A stack decision documented in your conventions file</li>
+    <li>A conscious choice about complexity (not "whatever the AI suggests")</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2><span class="num">02</span> Start with a Roadmap, Not Code</h2>
+
+<p>Jumping straight into "build me feature X" leads to disconnected features, redundant work, and accidental decisions.</p>
+
+<div class="steps">
+  <div class="step"><div class="step-content"><h4>Describe your vision</h4><p>What is this product? Who uses it? What problems does it solve?</p></div></div>
+  <div class="step"><div class="step-content"><h4>Use AI to structure it</h4><p>"What features do we need? What are the priorities? Dependencies?"</p></div></div>
+  <div class="step"><div class="step-content"><h4>Challenge and be challenged</h4><p>"What am I missing? What are the grey areas? What could go wrong?"</p></div></div>
+  <div class="step"><div class="step-content"><h4>Extract a backlog</h4><p>User stories with acceptance criteria, classified by priority and size.</p></div></div>
+  <div class="step"><div class="step-content"><h4>Track status</h4><p>New → In Dev → Ready for Deploy → Done. Only the human marks "Done."</p></div></div>
+</div>
+
+<div class="must-haves">
+  <div class="must-haves-label">Must-haves</div>
+  <ul>
+    <li>A roadmap document (even if rough)</li>
+    <li>A <code>backlog.md</code> with user stories and status tracking</li>
+    <li>A clear rule: the AI never marks something as "Done"</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2><span class="num">03</span> Conventions File = Your AI's Bible</h2>
+
+<p>This is the single most impactful file you can write. Every AI session that reads it starts 10x better.</p>
+
+<p><strong>What to include:</strong> stack, folder structure, naming conventions, code rules, approved patterns, git conventions, what NOT to do.</p>
+
+<blockquote>"Read <code>conventions.md</code> before writing any code. Follow all rules strictly."</blockquote>
+
+<div class="must-haves">
+  <div class="must-haves-label">Must-haves</div>
+  <ul>
+    <li>A <code>conventions.md</code> covering all items above</li>
+    <li>A rule in your AI instructions to read it first, every time</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2><span class="num">04</span> Standards That Scale</h2>
+
+<p>As your project grows, one <code>conventions.md</code> won't be enough. Split into focused documents:</p>
+
+<table>
+  <thead><tr><th>Document</th><th>Purpose</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Coding Standards</strong></td><td>Rules per file type, import order, naming</td></tr>
+    <tr><td><strong>Patterns Catalog</strong></td><td>Approved patterns with reference files</td></tr>
+    <tr><td><strong>Dependency Policy</strong></td><td>Approved/forbidden deps, criteria</td></tr>
+    <tr><td><strong>Evolution Log</strong></td><td>Why a rule was added or modified</td></tr>
+  </tbody>
+</table>
+
+<div class="must-haves">
+  <div class="must-haves-label">Must-haves</div>
+  <ul>
+    <li>At minimum, a patterns catalog with reference files</li>
+    <li>An evolution log so you remember <em>why</em> rules exist</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2><span class="num">05</span> Architecture Decision Records</h2>
+
+<p>You discuss caching strategy for 30 minutes and decide server-side. Three weeks later the AI suggests client-side. The decision and reasoning are lost.</p>
+
+<p><strong>Write an ADR for every structural choice</strong> — as part of your initial project documentation, not an afterthought:</p>
+
+<pre><code># ADR-002 — Server-Side Cache
+
+## Status: Accepted
+
+## Context
+Pages flash loading on every tab switch (data fetched fresh each time).
+
+## Decision
+Keyed TTL-based in-process server cache. 5-minute TTL. Manual clear endpoint.
+
+## Consequences
+- Faster loads (cache hit = no API call)
+- Data up to 5 min stale (acceptable)
+- Must invalidate on writes</code></pre>
+
+<div class="must-haves">
+  <div class="must-haves-label">Must-haves</div>
+  <ul>
+    <li>An <code>architecture.md</code> file for ADRs</li>
+    <li>Created alongside conventions on day 1</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2><span class="num">06</span> Systematize Testing</h2>
+
+<p>Your test methodology (Part A) becomes a standard:</p>
+<ol>
+  <li><strong>Dry-run</strong>: simulate without side effects</li>
+  <li><strong>Controlled execution</strong>: test data, isolated environment</li>
+  <li><strong>Verification</strong>: check actual results yourself</li>
+  <li><strong>Production</strong>: only after both pass</li>
+</ol>
+
+<p>For web products: test email mechanism, feature toggles (default OFF), execution logging for every automated run.</p>
+
+<div class="must-haves">
+  <div class="must-haves-label">Must-haves</div>
+  <ul>
+    <li>Test methodology in your conventions</li>
+    <li>Feature toggles for every automation (default OFF)</li>
+    <li>Execution logging for every automated run</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2><span class="num">07</span> Systematize Deployment</h2>
+
+<p>Every delivery includes a deployment checklist. No exceptions. See the Template Library tab for a ready-to-use template.</p>
+
+<div class="must-haves">
+  <div class="must-haves-label">Must-haves</div>
+  <ul>
+    <li>A deployment checklist template in your project docs</li>
+    <li>No feature is "done" without a completed checklist</li>
+  </ul>
+</div>
+
+<hr>
+
+<div class="golden-rules">
+  <h3>Building a Product — Golden Rules</h3>
+  <ol>
+    <li><strong>Define your stack on day 1.</strong> If you're not technical, ask the AI to explain your options. You decide.</li>
+    <li><strong>Start simple.</strong> Use the least complex stack that works. You can always scale later.</li>
+    <li><strong>Roadmap before backlog, backlog before code.</strong> Use AI to challenge your vision.</li>
+    <li><strong>Conventions file = project DNA.</strong> Write it on day 1, point every session to it.</li>
+    <li><strong>Standards scale where conventions don't.</strong> Split into focused docs as you grow.</li>
+    <li><strong>Record every architectural decision.</strong> ADRs prevent re-debating settled choices.</li>
+    <li><strong>Test methodology over individual tests.</strong> Define once, apply everywhere.</li>
+    <li><strong>Deployment checklist for every feature.</strong> No exceptions, no shortcuts.</li>
+  </ol>
+</div>
+
+</div>
+</div>
+
+<!-- ═══════════════════════ PART C ═══════════════════════ -->
+<div id="tab-c" class="tab-content">
+<div class="container">
+
+<div class="section-intro">
+<strong>Who is this for?</strong> You want to build automations, internal tools, or workflows without managing servers, databases, or infrastructure. Google Apps Script (GAS) paired with Google Sheets lets you do exactly that — with nothing more than a Google account. No prior coding experience required.
+</div>
+
+<h2><span class="num">01</span> Why GAS + GSheets?</h2>
+
+<p>With most stacks, you'd need a server, a database, a scheduler, and deployment infrastructure. With GAS + GSheets, you need... a Google account.</p>
+
+<table>
+  <thead><tr><th>You need a...</th><th>GSheets gives you</th><th>GAS gives you</th></tr></thead>
+  <tbody>
+    <tr><td>Database</td><td>Tabs = tables, rows = records</td><td>Read/write programmatically</td></tr>
+    <tr><td>User interface</td><td>Anyone can view/edit a sheet</td><td>Custom menus, sidebar panels</td></tr>
+    <tr><td>Config panel</td><td>Key/value tab anyone can edit</td><td>Read config at runtime</td></tr>
+    <tr><td>Log store</td><td>Append-only tab with timestamps</td><td>Write structured log entries</td></tr>
+    <tr><td>Server</td><td>—</td><td>Respond to HTTP requests</td></tr>
+    <tr><td>Scheduler</td><td>—</td><td>Run code hourly, daily, monthly</td></tr>
+    <tr><td>API connector</td><td>—</td><td>Call any REST API</td></tr>
+  </tbody>
+</table>
+
+<p><strong>Example:</strong> A script that every morning pulls game revenue data from your ad mediation platform, checks which games dropped 20%+ week-over-week, alerts the relevant product manager on Slack, and logs everything to a "Sent Alerts" tab. Zero infrastructure. Runs for years.</p>
+
+<p><strong>Another example:</strong> A script that monitors app store listings, compares them against a reference sheet maintained by marketing, and flags discrepancies (wrong screenshots, outdated description, missing localization).</p>
+
+<p><strong>Constraints:</strong> single-threaded with a 6-minute time limit, all files share one namespace, no npm, deploying web endpoints requires an explicit step.</p>
+
+<hr>
+
+<h2><span class="num">02</span> Explore Before You Build</h2>
+
+<p>When connecting to any external API, <strong>never assume you know how the data comes back.</strong> APIs surprise you. Documentation is often wrong.</p>
+
+<div class="steps">
+  <div class="step"><div class="step-content"><h4>Write a Scanner</h4><p>A small script that calls the API and dumps the raw response.</p></div></div>
+  <div class="step"><div class="step-content"><h4>Save a ScanResult</h4><p>Permanent file documenting field keys, types, and sample values.</p></div></div>
+  <div class="step"><div class="step-content"><h4>Analyze</h4><p>Identify traps, unexpected formats, missing fields.</p></div></div>
+  <div class="step"><div class="step-content"><h4>Build</h4><p>Based on reality, not assumptions.</p></div></div>
+</div>
+
+<p><strong>Real-world lesson:</strong> An analytics platform returned per-country revenue as a single JSON string inside a field — not as an array. Without checking first, the code assumed it could loop directly. It couldn't. A 5-minute Scanner would have caught this.</p>
+
+<hr>
+
+<h2><span class="num">03</span> How to Structure a GAS Project</h2>
+
+<pre><code>Orchestrator.gs    The conductor — runs everything in order, handles errors
+Import.gs          Pulls data from external systems
+Notify.gs          Sends messages (messaging platform, email, etc.)
+Scanner.gs         Explores API data structures (optional)</code></pre>
+
+<p><strong>Why this matters with AI:</strong> One file = one concern = one focused conversation. Point the AI to <code>Notify.gs</code>, not a 500-line monolith.</p>
+
+<p>The Orchestrator runs the full workflow in order, wrapped in error handling. Always include: <code>testConfiguration()</code>, <code>getSystemStatus()</code>, <code>notifyWorkflowError()</code>.</p>
+
+<hr>
+
+<h2><span class="num">04</span> The Global Scope Trap</h2>
+
+<p>The #1 "why is my code crashing?" issue. All files share one namespace.</p>
+
+<ul>
+  <li><strong>Use <code>var</code></strong>, never <code>const</code> or <code>let</code> at the top of a file — <code>const</code> crashes if redeclared across files.</li>
+  <li><strong>Function names must be unique</strong> across all files. Duplicates silently break.</li>
+  <li><strong>Tell the AI upfront.</strong> It defaults to modern JS unless you specify GAS rules.</li>
+</ul>
+
+<hr>
+
+<h2><span class="num">05</span> Version as a Safety Net</h2>
+
+<p><strong>Never overwrite.</strong> Always <code>V(N+1)</code>. One logical change = one version. If it breaks, you know what caused it.</p>
+
+<pre><code>MyScript/
+  MyScriptV1    ← initial
+  MyScriptV2    ← bug fix
+  MyScriptV3    ← new feature</code></pre>
+
+<hr>
+
+<h2><span class="num">06</span> Configuration & Secrets</h2>
+
+<p><strong>Secrets</strong> go in Script Properties — never in code. <strong>Pro tip:</strong> back up all API credentials in a password manager (1Password, Bitwarden). Script Properties can be accidentally deleted.</p>
+
+<p><strong>User-editable config</strong> goes in a dedicated GSheet tab — non-technical users change settings without touching code.</p>
+
+<hr>
+
+<h2><span class="num">07</span> Working with External APIs</h2>
+
+<p><strong>Log everything.</strong> Every API call, every response code, every error body. Logs are how you debug.</p>
+
+<p><strong>Pagination:</strong> Never trust defaults. Most APIs return 10-25 results. Always set explicit limits and loop.</p>
+
+<p><strong>Parallel requests:</strong> <code>UrlFetchApp.fetchAll()</code> runs multiple calls in parallel instead of one-by-one.</p>
+
+<hr>
+
+<h2><span class="num">08</span> GSheets as Your Backend</h2>
+
+<table>
+  <thead><tr><th>Pattern</th><th>What it does</th><th>Example</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Data sheet</strong></td><td>Overwritten each run</td><td>Daily game performance import</td></tr>
+    <tr><td><strong>Log sheet</strong></td><td>Append-only</td><td>"Sent Alerts" audit trail</td></tr>
+    <tr><td><strong>Config sheet</strong></td><td>Human-edited, script-read</td><td>Alert thresholds, templates</td></tr>
+  </tbody>
+</table>
+
+<p><strong>Anti-duplicate:</strong> Check a unique key in your log sheet before every action. Prevents double-sends if the script runs again.</p>
+
+<hr>
+
+<h2><span class="num">09</span> Deployment</h2>
+
+<table>
+  <thead><tr><th>Mode</th><th>Used by</th><th>Changes take effect...</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Head</strong></td><td>Time triggers</td><td>Immediately on save</td></tr>
+    <tr><td><strong>Web App</strong></td><td>External requests</td><td>Only on explicit redeploy</td></tr>
+  </tbody>
+</table>
+
+<div class="bottom-line"><strong>The #1 beginner mistake:</strong> Updating code, saving, and wondering why external requests get the old response. You forgot to redeploy the Web App.</div>
+
+<p>Every script needs a deployment plan. No script is "done" without one.</p>
+
+<hr>
+
+<div class="golden-rules">
+  <h3>Google Apps Script — Golden Rules</h3>
+  <ol>
+    <li><strong>GAS + GSheets = full stack, zero infrastructure.</strong> Database, UI, server, scheduler — one Google account.</li>
+    <li><strong>Explore before you build.</strong> Never assume an API works as documented.</li>
+    <li><strong>One file per concern.</strong> Orchestrator, Import, Notify, Scanner.</li>
+    <li><strong>Never overwrite, always V(N+1).</strong> One change per version.</li>
+    <li><strong>Secrets in Script Properties, config in Sheets.</strong> Back up creds in a password manager.</li>
+    <li><strong>Log everything.</strong> Every API call, every action, every error.</li>
+    <li><strong>Anti-duplicate keys before every irreversible action.</strong></li>
+    <li><strong>Redeploy Web App after every code change to web endpoints.</strong></li>
+  </ol>
+</div>
+
+</div>
+</div>
+
+<!-- ═══════════════════════ TEMPLATE LIBRARY ═══════════════════════ -->
+<div id="tab-lib" class="tab-content">
+<div class="container">
+
+<div class="section-intro">
+Reusable <code>.md</code> files you can download and adapt to your own project. Replace the bracketed placeholders with your specifics.
+</div>
+
+<div class="template-card">
+  <div class="template-card-header">project-overview.md <button class="copy-btn" onclick="copyTemplate(this)">Copy</button></div>
+  <pre><code># [Project Name] — Overview
+
+## What is this?
+[One paragraph: the project, who it's for, what problem it solves.]
+
+## Architecture
+[How the system works at a high level. What talks to what.]
+
+## Components
+| Component | Responsibility |
+|-----------|---------------|
+| [Component 1] | [What it does] |
+| [Component 2] | [What it does] |
+
+## External Services
+| Service | Purpose | Credentials location |
+|---------|---------|---------------------|
+| [Service 1] | [What we use it for] | [Where creds are stored] |
+
+## Documentation Map
+| Document | What it covers |
+|----------|---------------|
+| conventions.md | Code rules, patterns, stack |
+| architecture.md | Structural decisions (ADRs) |
+| backlog.md | User stories, changelog, status |</code></pre>
+</div>
+
+<div class="template-card">
+  <div class="template-card-header">conventions.md <button class="copy-btn" onclick="copyTemplate(this)">Copy</button></div>
+  <pre><code># [Project Name] — Conventions
+
+## Stack
+- **Language**: [e.g., TypeScript]
+- **Framework**: [e.g., Next.js 16]
+- **Database**: [e.g., Google Sheets / PostgreSQL / none]
+- **Hosting**: [e.g., Vercel / Railway / Google Apps Script]
+- **External APIs**: [List them]
+- **Testing**: [e.g., Vitest / manual dry-runs]
+
+## Folder Structure
+[Describe what goes where]
+
+## Naming Conventions
+- **Files**: [e.g., kebab-case]
+- **Variables/functions**: [e.g., camelCase]
+- **Types/Interfaces**: [e.g., PascalCase]
+- **Constants**: [e.g., UPPER_SNAKE_CASE]
+
+## Code Rules
+- [e.g., "Strict typing, no any"]
+- [e.g., "Error handling on all API calls"]
+- [e.g., "No console.log — use structured logging"]
+
+## Approved Patterns
+- **Anti-duplicate**: [Describe your approach]
+- **Template engine**: [e.g., {variable} placeholders]
+- **Error alerts**: [e.g., try/catch + notification on crash]
+
+## What NOT to Do
+- [e.g., "Don't edit generated/UI library files"]
+- [e.g., "Don't add deps without checking the policy"]</code></pre>
+</div>
+
+<div class="template-card">
+  <div class="template-card-header">backlog.md <button class="copy-btn" onclick="copyTemplate(this)">Copy</button></div>
+  <pre><code># [Project Name] — Backlog
+
+## Status Legend
+- New — Not started
+- In Dev — Being implemented
+- Ready for Deploy — Code complete, needs verification
+- Done — Deployed and verified by human
+
+## Stories
+
+### US-001 — [Feature Name]
+**Priority**: [High/Med/Low] | **Size**: [S/M/L/XL]
+**Status**: New
+**As a** [user type], **I want** [capability]
+**So that** [benefit]
+
+#### Acceptance Criteria
+- [ ] [Criterion 1]
+- [ ] [Criterion 2]
+
+#### Technical Notes
+- [Any relevant context]
+
+---
+
+## Changelog
+
+### [Date] — [What changed]
+- [TAG]: [Description]</code></pre>
+</div>
+
+<div class="template-card">
+  <div class="template-card-header">architecture.md <button class="copy-btn" onclick="copyTemplate(this)">Copy</button></div>
+  <pre><code># [Project Name] — Architecture Decisions
+
+## ADR-001 — [Decision Title]
+
+### Status
+[Proposed / Accepted / Deprecated]
+
+### Context
+[What situation led to this decision?]
+
+### Decision
+[What did you decide? Be specific.]
+
+### Consequences
+- [Positive consequence]
+- [Negative consequence or trade-off]
+- [What this means for future work]</code></pre>
+</div>
+
+<div class="template-card">
+  <div class="template-card-header">identity-card-backlog.md <button class="copy-btn" onclick="copyTemplate(this)">Copy</button></div>
+  <pre><code># Backlog Chat — Identity Card
+
+## Role
+You are the Backlog Manager for [Project Name].
+
+## You read
+- The project roadmap
+- The current backlog (backlog.md)
+- Feature requests and feedback
+
+## You produce
+- Prioritized user stories with acceptance criteria
+- Status updates on the backlog
+- Questions for the human when priorities are unclear
+
+## You do NOT
+- Write code
+- Make architectural decisions
+- Deploy anything
+- Mark stories as "Done" (only the human does that)</code></pre>
+</div>
+
+<div class="template-card">
+  <div class="template-card-header">identity-card-dev.md <button class="copy-btn" onclick="copyTemplate(this)">Copy</button></div>
+  <pre><code># Dev Chat — Identity Card
+
+## Role
+You are the Developer for [Project Name].
+
+## You read
+- The conventions file (conventions.md)
+- The architecture decisions (architecture.md)
+- The specific user story assigned to you
+
+## You produce
+- Working, tested code that follows all conventions
+- A test plan following our test methodology
+- A deployment checklist
+
+## You do NOT
+- Change the backlog or priorities
+- Make architectural decisions without flagging them
+- Skip the test plan or deployment checklist
+- Add TODO or placeholder comments</code></pre>
+</div>
+
+<div class="template-card">
+  <div class="template-card-header">known-traps.md <button class="copy-btn" onclick="copyTemplate(this)">Copy</button></div>
+  <pre><code># [Project Name] — Known Traps
+
+> Things that caught us off guard. Check this before any new work.
+
+| Trap | Impact | Solution |
+|------|--------|----------|
+| [Description] | [What goes wrong] | [How to avoid/fix] |</code></pre>
+</div>
+
+<div class="template-card">
+  <div class="template-card-header">deployment-checklist.md <button class="copy-btn" onclick="copyTemplate(this)">Copy</button></div>
+  <pre><code># Deployment Checklist — [Feature Name]
+
+## Environment Variables
+- [ ] [VAR_NAME] added to local .env
+- [ ] [VAR_NAME] added to production
+
+## Cron / Triggers
+- [ ] Entry added (schedule: ...)
+- [ ] Auth secret configured
+
+## External Services
+- [ ] API credentials configured
+- [ ] Webhook URLs updated (if applicable)
+
+## Testing
+- [ ] Dry-run passed
+- [ ] Controlled execution passed (test data)
+- [ ] Visual verification passed
+
+## Go-Live
+- [ ] Feature toggle set to ON
+- [ ] First real execution monitored
+- [ ] Logs verified
+- [ ] Old system disabled (if migrating)</code></pre>
+</div>
+
+</div>
+</div>
+
+<script>
+var currentTab = 'a';
+var observer = null;
+
+function switchTab(id) {
+  document.querySelectorAll('.tab-content').forEach(function(t) { t.classList.remove('active'); });
+  document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+  document.getElementById('tab-' + id).classList.add('active');
+  event.target.classList.add('active');
+  currentTab = id;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  buildTOC();
+}
+
+function copyTemplate(btn) {
+  var card = btn.closest('.template-card');
+  var code = card.querySelector('code');
+  navigator.clipboard.writeText(code.textContent).then(function() {
+    btn.textContent = 'Copied!';
+    btn.classList.add('copied');
+    setTimeout(function() { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+function buildTOC() {
+  var sidebar = document.getElementById('sidebar-toc');
+  var ul = sidebar.querySelector('ul');
+  ul.innerHTML = '';
+
+  var activeTab = document.getElementById('tab-' + currentTab);
+  if (!activeTab) return;
+
+  var elements = activeTab.querySelectorAll('h2, .group-label, .golden-rules h3');
+  var sectionId = 0;
+
+  elements.forEach(function(el) {
+    if (el.classList.contains('group-label')) {
+      var groupLi = document.createElement('li');
+      groupLi.className = 'toc-group';
+      groupLi.textContent = el.textContent;
+      ul.appendChild(groupLi);
+      return;
+    }
+
+    sectionId++;
+    var id = 'toc-' + currentTab + '-' + sectionId;
+    el.id = id;
+
+    var li = document.createElement('li');
+    var a = document.createElement('a');
+    a.href = '#' + id;
+    var text = el.textContent.replace(/^\d+\s*/, '');
+    if (text.length > 36) text = text.substring(0, 36) + '...';
+    a.textContent = text;
+    a.addEventListener('click', function(e) {
+      e.preventDefault();
+      document.getElementById(id).scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    li.appendChild(a);
+    ul.appendChild(li);
+  });
+
+  setupScrollSpy();
+}
+
+function setupScrollSpy() {
+  if (observer) observer.disconnect();
+
+  var sidebar = document.getElementById('sidebar-toc');
+  var links = sidebar.querySelectorAll('a');
+  var targets = [];
+  links.forEach(function(a) {
+    var el = document.querySelector(a.getAttribute('href'));
+    if (el) targets.push({ el: el, link: a });
+  });
+
+  if (targets.length === 0) return;
+
+  observer = new IntersectionObserver(function(entries) {
+    entries.forEach(function(entry) {
+      if (entry.isIntersecting) {
+        links.forEach(function(l) { l.classList.remove('active'); });
+        var match = targets.find(function(t) { return t.el === entry.target; });
+        if (match) match.link.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-80px 0px -70% 0px', threshold: 0 });
+
+  targets.forEach(function(t) { observer.observe(t.el); });
+}
+
+var heroEl = document.querySelector('.hero');
+var sidebarEl = document.getElementById('sidebar-toc');
+
+function checkSidebarVisibility() {
+  if (!heroEl || !sidebarEl) return;
+  var heroBottom = heroEl.getBoundingClientRect().bottom;
+  if (heroBottom < 0) {
+    sidebarEl.classList.add('visible');
+  } else {
+    sidebarEl.classList.remove('visible');
+  }
+  requestAnimationFrame(checkSidebarVisibility);
+}
+requestAnimationFrame(checkSidebarVisibility);
+
+buildTOC();
+</script>
+
+</body>
+</html>
